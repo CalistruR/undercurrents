@@ -17,14 +17,10 @@ venv/
 .DS_Store
 Thumbs.db
 
-# Raw and processed scientific data
-data/raw/*
-data/processed/*
+# Scientific data
+*/data/raw/
+*/data/processed/
 
-# Keep the directories themselves in Git
-!data/raw/.gitkeep
-!data/processed/.gitkeep
-
-# Temporary files
-*.tmp
-*.log
+# Keep data directory placeholders
+!**/data/raw/.gitkeep
+!**/data/processed/.gitkeep
