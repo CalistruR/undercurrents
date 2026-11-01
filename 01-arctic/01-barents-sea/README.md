@@ -29,7 +29,11 @@ The first look examines the dataset structure, SST spatial patterns, missing dat
 
 ### 02 — 40 Years
 
-Extend the analysis across the historical OISST record to investigate long-term variability, the seasonal cycle, anomalies, and spatial change.
+Analysis of Barents Sea sea-surface temperatures from 1982 to 2025, including historical time series, the seasonal cycle, anomalies, ang-term warming.
+
+The statistical analysis found a warming trend of +303°C per decade, with a HAC adjusted 95% confidence interval of [+0.219, +0.388]°C per decade.
+
+Historical SST animation is the next step.
 
 ## Repository
 

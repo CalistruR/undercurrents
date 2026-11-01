@@ -20,7 +20,6 @@ import cartopy.crs as ccrs
 import cartopy.feature as cfeature
 
 
-
 # ============================================================
 # 02 — LOAD AND INSPECT OISST
 # ============================================================
@@ -34,6 +33,13 @@ import cartopy.feature as cfeature
 # NCEI direct data archive. Raw data are excluded from Git.
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
+
+FIGURES_DIR = (
+    PROJECT_ROOT
+    / "figures"
+    / "milestone_01_first_look"
+)
+FIGURES_DIR.mkdir(parents=True, exist_ok=True)
 
 OISST_FILE = (
     PROJECT_ROOT
@@ -72,6 +78,13 @@ global_sst.plot(
 plt.title("Global SST — 1 January 2024")
 plt.xlabel("Longitude")
 plt.ylabel("Latitude")
+
+plt.savefig(
+    FIGURES_DIR / "global_sst_2024_01_01.png",
+    dpi=300,
+    bbox_inches="tight"
+)
+
 plt.show()
 
 
@@ -127,6 +140,13 @@ barents_sst.plot(
 plt.title("Barents Sea SST — 1 January 2024")
 plt.xlabel("Longitude")
 plt.ylabel("Latitude")
+
+plt.savefig(
+    FIGURES_DIR / "barents_sst_2024_01_01.png",
+    dpi=300,
+    bbox_inches="tight"
+)
+
 plt.show()
 
 
@@ -170,6 +190,13 @@ plt.title(
 )
 plt.xlabel("Longitude")
 plt.ylabel("Latitude")
+
+plt.savefig(
+    FIGURES_DIR / "barents_missing_2024_01_01.png",
+    dpi=300,
+    bbox_inches="tight"
+)
+
 plt.show()
 
 
@@ -216,6 +243,13 @@ plt.title(
 )
 plt.xlabel("Longitude")
 plt.ylabel("Latitude")
+
+plt.savefig(
+    FIGURES_DIR / "barents_sea_ice_2024_01_01.png",
+    dpi=300,
+    bbox_inches="tight"
+)
+
 plt.show()
 
 # Compare the SST and sea-ice data masks.
@@ -394,13 +428,18 @@ plt.axhline(
 
 plt.xlabel("Sea-ice concentration (%)")
 plt.ylabel("Sea surface temperature (°C)")
-
 plt.title(
     "SST vs sea-ice concentration — "
     "Barents Sea, 1 January 2024"
 )
-
 plt.legend()
+
+plt.savefig(
+    FIGURES_DIR / "barents_vs_sea_ice_2024_01_01.png",
+    dpi=300,
+    bbox_inches="tight"
+)
+
 plt.show()
 
 
@@ -456,6 +495,11 @@ plt.title(
 
 plt.xlabel("Longitude")
 plt.ylabel("Latitude")
+plt.savefig(
+    FIGURES_DIR / "barents_sst_uncertainty_2024_01_01.png",
+    dpi=300,
+    bbox_inches="tight"
+)
 plt.show()
 
 # Compare SST uncertainty with sea-ice concentration
@@ -499,15 +543,18 @@ plt.scatter(
 )
 
 plt.xlabel("Sea-ice concentration (%)")
-
 plt.ylabel(
     "Estimated SST error "
     "standard deviation (°C)"
 )
-
 plt.title(
     "SST uncertainty vs sea-ice concentration — "
     "Barents Sea, 1 January 2024"
+)
+plt.savefig(
+    FIGURES_DIR / "barents_uncertainty_vs_sea_ice_2024_01_01.png",
+    dpi=300,
+    bbox_inches="tight"
 )
 
 plt.show()
@@ -557,9 +604,15 @@ barents_anom.plot(
 plt.title(
     "SST anomaly — Barents Sea, 1 January 2024"
 )
-
 plt.xlabel("Longitude")
 plt.ylabel("Latitude")
+
+plt.savefig(
+    FIGURES_DIR / "barents_sst_anomaly_2024_01_01.png",
+    dpi=300,
+    bbox_inches="tight"
+)
+
 plt.show()
 
 # OISST v2.1 anomaly reference:
@@ -777,6 +830,12 @@ plt.title(
     "Barents Sea SST — 1 January 2024",
     fontsize=16,
     pad=15,
+)
+
+plt.savefig(
+    FIGURES_DIR / "barents_polar_sst_map_2024_01_01.png",
+    dpi=300,
+    bbox_inches="tight"
 )
 
 plt.show()
