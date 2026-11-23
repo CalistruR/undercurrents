@@ -28,7 +28,7 @@ for month in range(1, 13):
     start = f"1982-{month:02d}-01"
     end = f"1982-{month:02d}-{days_in_month[month]:02d}"
 
-    monthly = get_barents_domain(ds, lat_range=(68,82), lon_range=(10, 70)).sel(
+    monthly = get_barents_domain(ds).sel(
         time=slice(start, end)
     )
     monthly = monthly.load()

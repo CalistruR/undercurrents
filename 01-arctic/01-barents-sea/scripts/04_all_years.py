@@ -45,7 +45,7 @@ def download_month(ds, year, month, out_dir):
     start = f"{year}-{month:02d}-01"
     end = f"{year}-{month:02d}-{days:02d}"
 
-    monthly = get_barents_domain(ds, lat_range=(68, 82), lon_range=(10, 70)).sel(
+    monthly = get_barents_domain(ds).sel(
         time=slice(start, end)
     )
     monthly = monthly.load()

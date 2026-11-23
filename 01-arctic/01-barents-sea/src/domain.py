@@ -1,10 +1,10 @@
-LAT_MIN=68
-LAT_MAX=82
-LON_MIN=15
+LAT_MIN=66.5
+LAT_MAX=80
+LON_MIN=20
 LON_MAX=60
 
-def get_barents_domain(ds, lat_range=(68, 82), lon_range=(10, 70)):
+def get_barents_domain(ds):
     return ds.sel(
-        lat=slice(*lat_range),
-        lon=slice(*lon_range)
+        lat=slice(LAT_MIN, LAT_MAX),
+        lon=slice(LON_MIN, LON_MAX)
     )
