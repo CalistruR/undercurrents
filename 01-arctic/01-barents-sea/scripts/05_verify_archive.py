@@ -1,200 +1,163 @@
-from pathlib import Path
-import xarray as xr
+"""
+Milestone 2 — Verify the downloaded archive
+
+For every monthly file in data/archive/ this checks that:
+  1. the file exists and contains the expected variable
+  2. it has the right number of days and the right first and last date
+  3. its grid (lat/lon) is identical to the reference grid (first sst file)
+  4. the values are not all missing and stay inside a plausible range
+
+It also checks that the grid lies inside the archive box from src/domain.py,
+and reports the largest sea-ice value so you can see its units.
+
+Nothing stops at the first problem: all problems are collected and listed at
+the end. The exit code is 1 if anything is wrong.
+
+Safe first check (after the one-year test download):
+    python scripts/05_verify_archive.py --variables sst --start 1982 --end 1982
+"""
+
+import argparse
 import calendar
+import sys
 
-PROJECT_ROOT = Path(__file__).resolve().parents[1]
-PROCESSED_DIR = PROJECT_ROOT / "data" / "processed"
+import numpy as np
+import xarray as xr
 
-START_YEAR = 1982
-END_YEAR = 2025
+from src.archive import END_YEAR, START_YEAR, VARIABLES, archive_file
+from src.domain import (
+    ARCHIVE_LAT_MAX,
+    ARCHIVE_LAT_MIN,
+    ARCHIVE_LON_MAX,
+    ARCHIVE_LON_MIN,
+)
 
-# ============================================================
-# 01 — CHECK FOR CORRECT NUMBER OF FILES
-# ============================================================
-EXPECTED_FILES = (END_YEAR - START_YEAR + 1) * 12
+# Plausible value limits per variable (a wide net, only to catch broken files).
+VALUE_LIMITS = {
+    "sst": (-5.0, 35.0),
+    "icec": (0.0, 100.0),
+    "err": (0.0, 10.0),
+}
 
-print("Expected monthly files:", EXPECTED_FILES)
 
-files = sorted(PROCESSED_DIR.glob("barents_sst_*.nc"))
+def parse_args():
+    parser = argparse.ArgumentParser(description="Verify the OISST archive.")
+    parser.add_argument(
+        "--variables", nargs="+", choices=list(VARIABLES), default=list(VARIABLES)
+    )
+    parser.add_argument("--start", type=int, default=START_YEAR)
+    parser.add_argument("--end", type=int, default=END_YEAR)
+    return parser.parse_args()
 
-print("Files found:", len(files))
 
-missing_files = []
+def check_file(variable, year, month, reference):
+    """Check one file. Returns (problems, lat, lon, value_max)."""
+    path = archive_file(variable, year, month)
 
-# ============================================================
-# 02 — CHECK FOR CORRECT NUMBER OF MONTHLY FILES
-# ============================================================
-for year in range(START_YEAR, END_YEAR + 1):
-    for month in range(1, 13):
-        expected_file = PROCESSED_DIR / f"barents_sst_{year}_{month:02d}.nc"
+    if not path.exists():
+        return ["missing file"], None, None, None
 
-        if not expected_file.exists():
-            missing_files.append(expected_file.name)
+    problems = []
 
-if missing_files:
-    print("\nMissing files:")
-    for name in missing_files:
-        print(name)
-else:
-    print("\nNo monthly files are missing.")
+    with xr.open_dataset(path) as ds:
+        if variable not in ds:
+            return [f"variable '{variable}' is missing"], None, None, None
 
-# ============================================================
-# 03 — CHECK FOR CORRECT NUMBER OF DAYS
-# ============================================================
-wrong_day_counts = []
+        days = calendar.monthrange(year, month)[1]
+        n_days = ds.sizes["time"]
+        if n_days != days:
+            problems.append(f"{n_days} days, expected {days}")
 
-for year in range(START_YEAR, END_YEAR + 1):
-    for month in range(1, 13):
-
-        file = PROCESSED_DIR / f"barents_sst_{year}_{month:02d}.nc"
-
-        with xr.open_dataset(file) as ds:
-            actual_days = ds.sizes["time"]
-
-        expected_days = calendar.monthrange(year, month)[1]
-
-        if actual_days != expected_days:
-            wrong_day_counts.append(
-                (year, month, expected_days, actual_days)
+        first = str(ds.time.values[0])[:10]
+        last = str(ds.time.values[-1])[:10]
+        expected_first = f"{year}-{month:02d}-01"
+        expected_last = f"{year}-{month:02d}-{days:02d}"
+        if first != expected_first or last != expected_last:
+            problems.append(
+                f"dates {first} to {last}, expected {expected_first} to {expected_last}"
             )
 
-if wrong_day_counts:
-    print("\nFiles with incorrect number of days:")
-
-    for year, month, expected, actual in wrong_day_counts:
-        print(
-            f"{year}-{month:02d}: "
-            f"expected {expected}, found {actual}"
-        )
-else:
-    print("\nAll monthly files contain the correct number of days.")
-
-# ============================================================
-# 04 — CHECK FOR CORRECT TIME RANGES
-# ============================================================
-wrong_time_ranges = []
-
-for year in range(START_YEAR, END_YEAR + 1):
-    for month in range(1, 13):
-
-        file = PROCESSED_DIR / f"barents_sst_{year}_{month:02d}.nc"
-
-        expected_days = calendar.monthrange(year, month)[1]
-
-        expected_start = f"{year}-{month:02d}-01"
-        expected_end = f"{year}-{month:02d}-{expected_days:02d}"
-
-        with xr.open_dataset(file) as ds:
-            actual_start = str(ds.time.values[0])[:10]
-            actual_end = str(ds.time.values[-1])[:10]
-
-        if actual_start != expected_start or actual_end != expected_end:
-            wrong_time_ranges.append(
-                (
-                    year,
-                    month,
-                    expected_start,
-                    actual_start,
-                    expected_end,
-                    actual_end,
-                )
+        lat = ds.lat.values.copy()
+        lon = ds.lon.values.copy()
+        if reference is not None:
+            same_grid = np.array_equal(lat, reference["lat"]) and np.array_equal(
+                lon, reference["lon"]
             )
+            if not same_grid:
+                problems.append("grid differs from the reference grid")
 
-if wrong_time_ranges:
-    print("\nFiles with incorrect time ranges:")
+        values = ds[variable]
+        value_max = None
+        if bool(values.isnull().all()):
+            problems.append("all values are missing")
+        else:
+            vmin = float(values.min(skipna=True))
+            value_max = float(values.max(skipna=True))
+            low, high = VALUE_LIMITS[variable]
+            if vmin < low or value_max > high:
+                problems.append(
+                    f"values {vmin:.2f} to {value_max:.2f}, expected {low} to {high}"
+                )
 
-    for (
-        year,
-        month,
-        expected_start,
-        actual_start,
-        expected_end,
-        actual_end,
-    ) in wrong_time_ranges:
+    return problems, lat, lon, value_max
+
+
+def main():
+    args = parse_args()
+    all_problems = []
+    largest = {}
+    reference = None
+
+    # sst first, so that the reference grid always comes from sst
+    variables = sorted(args.variables, key=lambda v: v != "sst")
+
+    for variable in variables:
+        n_files = 0
+        for year in range(args.start, args.end + 1):
+            for month in range(1, 13):
+                n_files += 1
+                problems, lat, lon, value_max = check_file(
+                    variable, year, month, reference
+                )
+
+                if reference is None and lat is not None:
+                    reference = {"lat": lat, "lon": lon}
+                if value_max is not None:
+                    largest[variable] = max(largest.get(variable, value_max), value_max)
+
+                for problem in problems:
+                    all_problems.append(f"{variable} {year}-{month:02d}: {problem}")
+
+        print(f"Checked {n_files} files for {variable}")
+
+    if reference is not None:
+        lat, lon = reference["lat"], reference["lon"]
         print(
-            f"{year}-{month:02d}: "
-            f"expected {expected_start} to {expected_end}, "
-            f"found {actual_start} to {actual_end}"
+            f"\nReference grid: {len(lat)} latitudes x {len(lon)} longitudes "
+            f"(lat {lat.min()} to {lat.max()}, lon {lon.min()} to {lon.max()})"
         )
-else:
-    print("\nAll monthly files have the correct time ranges.")
+        inside = (
+            lat.min() >= ARCHIVE_LAT_MIN
+            and lat.max() <= ARCHIVE_LAT_MAX
+            and lon.min() >= ARCHIVE_LON_MIN
+            and lon.max() <= ARCHIVE_LON_MAX
+        )
+        if not inside:
+            all_problems.append("grid is outside the archive box in src/domain.py")
 
-# ============================================================
-# 05 — CHECK FOR ALIGNED COORDINATES
-# ============================================================
-grid_problems = []
+    for variable, value in largest.items():
+        print(f"Largest {variable} value seen: {value:.3f}")
+    if "icec" in largest:
+        print("  (for icec: about 1 means a fraction, about 100 means percent)")
 
-reference_file = PROCESSED_DIR / "barents_sst_1982_01.nc"
+    if all_problems:
+        print(f"\n{len(all_problems)} problem(s) found:")
+        for problem in all_problems:
+            print(f"  {problem}")
+        sys.exit(1)
 
-with xr.open_dataset(reference_file) as ds:
-    reference_lat = ds.lat.values.copy()
-    reference_lon = ds.lon.values.copy()
+    print("\nAll checked files passed.")
 
-for year in range(START_YEAR, END_YEAR + 1):
-    for month in range(1, 13):
 
-        file = PROCESSED_DIR / f"barents_sst_{year}_{month:02d}.nc"
-
-        with xr.open_dataset(file) as ds:
-
-            same_lat = (ds.lat.values == reference_lat).all()
-            same_lon = (ds.lon.values == reference_lon).all()
-
-        if not same_lat or not same_lon:
-            grid_problems.append((year, month))
-
-if grid_problems:
-    print("\nFiles with inconsistent spatial grids:")
-
-    for year, month in grid_problems:
-        print(f"{year}-{month:02d}")
-
-else:
-    print("\nAll monthly files use the same spatial grid.")
-
-# ============================================================
-# 06 — CATCHING POTENTIAL DATA RED FLAGS
-# ============================================================
-sst_problems = []
-
-for year in range(START_YEAR, END_YEAR + 1):
-    for month in range(1, 13):
-
-        file = PROCESSED_DIR / f"barents_sst_{year}_{month:02d}.nc"
-
-        with xr.open_dataset(file) as ds:
-
-            if "sst" not in ds:
-                sst_problems.append(
-                    (year, month, "missing sst variable")
-                )
-                continue
-
-            sst = ds["sst"]
-
-            if sst.isnull().all():
-                sst_problems.append(
-                    (year, month, "all SST values are NaN")
-                )
-                continue
-
-            sst_min = float(sst.min(skipna=True))
-            sst_max = float(sst.max(skipna=True))
-
-            if sst_min < -5 or sst_max > 35:
-                sst_problems.append(
-                    (
-                        year,
-                        month,
-                        f"suspicious range: {sst_min:.2f} to {sst_max:.2f} °C",
-                    )
-                )
-
-if sst_problems:
-    print("\nPotential SST problems:")
-
-    for year, month, problem in sst_problems:
-        print(f"{year}-{month:02d}: {problem}")
-
-else:
-    print("\nAll SST files passed the sanity check.")
+if __name__ == "__main__":
+    main()

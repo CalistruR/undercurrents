@@ -1,79 +1,122 @@
-from pathlib import Path
+"""
+Milestone 2 — Daily mean SST time series for the Barents Sea
+
+Reads the monthly sst files from data/archive/sst/, cuts each one to the
+analysis domain (src/domain.py), and computes the area-weighted daily mean
+(cells are weighted by cos(latitude) because 0.25 degree cells get smaller
+towards the pole). Missing cells (land) are ignored.
+
+Output:
+    data/processed/barents_daily_mean_sst.csv                (columns: date, mean_sst)
+    data/processed/barents_daily_mean_sst_metadata.json      (domain, source, date made)
+
+If you pass a year range other than the full one, the output file names get
+the years added, so a test run never overwrites the full time series.
+
+    python scripts/06_daily_time_series.py                       (full run)
+    python scripts/06_daily_time_series.py --start 1982 --end 1982   (test)
+"""
+
+import argparse
+import json
+from datetime import datetime, timezone
 
 import numpy as np
 import pandas as pd
 import xarray as xr
 
-PROJECT_ROOT = Path(__file__).resolve().parents[1]
-PROCESSED_DIR = PROJECT_ROOT / "data" / "processed"
-OUTPUT_FILE = PROCESSED_DIR / "barents_daily_mean_sst.csv"
+from src.archive import END_YEAR, PROCESSED_DIR, START_YEAR, archive_file
+from src.domain import LAT_MAX, LAT_MIN, LON_MAX, LON_MIN, get_barents_domain
 
-START_YEAR = 1982
-END_YEAR = 2025
+
+def parse_args():
+    parser = argparse.ArgumentParser(description="Build the daily mean SST series.")
+    parser.add_argument("--start", type=int, default=START_YEAR)
+    parser.add_argument("--end", type=int, default=END_YEAR)
+    return parser.parse_args()
+
 
 def calculate_daily_mean_sst(ds):
+    """Area-weighted mean over lat and lon for every day in ds."""
     weights = np.cos(np.deg2rad(ds.lat))
+    return ds["sst"].weighted(weights).mean(dim=("lat", "lon"), skipna=True)
 
-    weighted_sst = ds["sst"].weighted(weights)
 
-    daily_mean = weighted_sst.mean(
-        dim=("lat", "lon"),
-        skipna=True,
-    )
-    return daily_mean
+def main():
+    args = parse_args()
 
-records = []
+    full_run = (args.start, args.end) == (START_YEAR, END_YEAR)
+    tag = "" if full_run else f"_{args.start}_{args.end}"
+    output_file = PROCESSED_DIR / f"barents_daily_mean_sst{tag}.csv"
+    metadata_file = PROCESSED_DIR / f"barents_daily_mean_sst_metadata{tag}.json"
+    PROCESSED_DIR.mkdir(parents=True, exist_ok=True)
 
-for year in range(START_YEAR, END_YEAR + 1):
-    print(f"Processing {year}...")
+    parts = []
+    grid_info = {}
 
-    for month in range(1, 13):
-        file = PROCESSED_DIR / f"barents_sst_{year}_{month:02d}.nc"
+    for year in range(args.start, args.end + 1):
+        print(f"Processing {year}...")
 
-        with xr.open_dataset(file) as ds:
-            daily_mean = calculate_daily_mean_sst(ds)
+        for month in range(1, 13):
+            with xr.open_dataset(archive_file("sst", year, month)) as ds:
+                domain = get_barents_domain(ds)
 
-            for time, value in zip(
-                daily_mean.time.values,
-                daily_mean.values,
-            ):
-                records.append(
-                    {
-                        "date": pd.Timestamp(time),
-                        "mean_sst": float(value),
+                if not grid_info:
+                    grid_info = {
+                        "n_lat": int(domain.sizes["lat"]),
+                        "n_lon": int(domain.sizes["lon"]),
+                        "valid_cells_first_day": int(
+                            domain["sst"].isel(time=0).notnull().sum()
+                        ),
                     }
-                )
 
-df = pd.DataFrame(records)
-df = df.sort_values("date").reset_index(drop=True)
+                parts.append(calculate_daily_mean_sst(domain).to_series())
 
-df.to_csv(OUTPUT_FILE, index=False)
+    series = pd.concat(parts).sort_index()
+    df = series.rename("mean_sst").rename_axis("date").reset_index()
+    df.to_csv(output_file, index=False)
 
-print("\nDaily time series created.")
-print("Rows:", len(df))
-print("Start:", df["date"].min())
-print("End:", df["date"].max())
-print("Saved to:", OUTPUT_FILE)
+    print("\nDaily time series created.")
+    print("Rows:", len(df))
+    print("Start:", df["date"].min())
+    print("End:", df["date"].max())
+    print("Saved to:", output_file)
 
-print("\n--- Validation ---")
+    print("\n--- Validation ---")
+    print("Duplicate dates:", df["date"].duplicated().sum())
+    print("Missing SST values:", df["mean_sst"].isna().sum())
 
-print("Duplicate dates:", df["date"].duplicated().sum())
-print("Missing SST values:", df["mean_sst"].isna().sum())
+    expected_dates = pd.date_range(
+        start=df["date"].min(), end=df["date"].max(), freq="D"
+    )
+    missing_dates = expected_dates.difference(df["date"])
+    print("Missing dates:", len(missing_dates))
 
-expected_dates = pd.date_range(
-    start=df["date"].min(),
-    end=df["date"].max(),
-    freq="D"
-)
+    print(
+        "SST range:",
+        round(df["mean_sst"].min(), 2),
+        "to",
+        round(df["mean_sst"].max(), 2),
+        "°C",
+    )
 
-missing_dates = expected_dates.difference(df["date"])
+    metadata = {
+        "description": "Area-weighted daily mean SST over the analysis domain",
+        "domain": {
+            "lat": [LAT_MIN, LAT_MAX],
+            "lon": [LON_MIN, LON_MAX],
+            "definition": "IHO Barents Sea, S-23 3rd edition (1953), rounded to the 0.25 degree grid",
+        },
+        "grid": grid_info,
+        "years": [args.start, args.end],
+        "n_days": len(df),
+        "source": "NOAA OISST via PSL high-resolution files (sst.day.mean)",
+        "created_utc": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+    }
+    with open(metadata_file, "w", encoding="utf-8") as f:
+        json.dump(metadata, f, indent=2)
+    print("Metadata saved to:", metadata_file)
 
-print("Missing dates:", len(missing_dates))
 
-print(
-    "SST range:",
-    round(df["mean_sst"].min(), 2),
-    "to",
-    round(df["mean_sst"].max(), 2),
-    "°C"
-)
+if __name__ == "__main__":
+    main()

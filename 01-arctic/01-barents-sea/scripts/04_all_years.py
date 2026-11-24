@@ -1,88 +1,137 @@
 """
-Milestone 2 — Full historical download
+Milestone 2 — Full historical download (archive)
 
-Downloads monthly OISST v2 high-resolution SST for the Barents Sea
-domain, 1982-2025, month by month to avoid OPeNDAP DAP failures.
+Downloads daily NOAA OISST (PSL high-resolution files) for the archive box
+defined in src/domain.py, month by month to avoid OPeNDAP failures.
+
+Variables: sst, icec (sea-ice concentration), err (SST uncertainty).
+Output:    data/archive/<variable>/<variable><year><month>.nc
+
+Files that already exist are skipped, so the script can be stopped and
+started again at any time.
+
+Safe first run (one variable, one year):
+    python scripts/04_all_years.py --variables sst --start 1982 --end 1982
+Full run (all variables, all years):
+    python scripts/04_all_years.py
 """
 
-from pathlib import Path
-from datetime import timedelta
+import argparse
+import calendar
+import sys
 import time
+from datetime import timedelta
 
 import xarray as xr
 
-from src.domain import get_barents_domain
-
-PROJECT_ROOT = Path(__file__).resolve().parents[1]
-OUT_DIR = PROJECT_ROOT / "data" / "processed"
-
-URL = "https://psl.noaa.gov/thredds/dodsC/Datasets/noaa.oisst.v2.highres/sst.day.mean.{year}.nc"
-
-DAYS_IN_MONTH = {
-    1: 31, 2: 28, 3: 31, 4: 30, 5: 31, 6: 30,
-    7: 31, 8: 31, 9: 30, 10: 31, 11: 30, 12: 31,
-}
-
-START_YEAR = 1982
-END_YEAR = 2025
-
-
-def is_leap_year(year):
-    return year % 4 == 0 and (year % 100 != 0 or year % 400 == 0)
+from src.archive import (
+    ARCHIVE_DIR,
+    BASE_URL,
+    END_YEAR,
+    START_YEAR,
+    VARIABLES,
+    archive_file,
+)
+from src.domain import (
+    ARCHIVE_LAT_MAX,
+    ARCHIVE_LAT_MIN,
+    ARCHIVE_LON_MAX,
+    ARCHIVE_LON_MIN,
+    get_archive_box,
+)
 
 
-def download_month(ds, year, month, out_dir):
-    out_file = out_dir / f"barents_sst_{year}_{month:02d}.nc"
+def parse_args():
+    parser = argparse.ArgumentParser(description="Download the OISST archive.")
+    parser.add_argument(
+        "--variables", nargs="+", choices=list(VARIABLES), default=list(VARIABLES)
+    )
+    parser.add_argument("--start", type=int, default=START_YEAR)
+    parser.add_argument("--end", type=int, default=END_YEAR)
+    return parser.parse_args()
+
+
+def download_month(ds, variable, year, month):
+    out_file = archive_file(variable, year, month)
 
     if out_file.exists():
         print(f"Skipping {out_file.name} (already exists)")
         return
 
-    days = DAYS_IN_MONTH[month]
-    if month == 2 and is_leap_year(year):
-        days = 29
+    if variable not in ds:
+        raise KeyError(
+            f"'{variable}' not found in the remote file. "
+            f"Variables found: {list(ds.data_vars)}"
+        )
 
+    days = calendar.monthrange(year, month)[1]
     start = f"{year}-{month:02d}-01"
     end = f"{year}-{month:02d}-{days:02d}"
 
-    monthly = get_barents_domain(ds).sel(
-        time=slice(start, end)
-    )
+    monthly = get_archive_box(ds[[variable]]).sel(time=slice(start, end))
     monthly = monthly.load()
-    monthly.attrs.pop("_NCProperties", None)
 
-    monthly.to_netcdf(out_file, engine="h5netcdf")
+    if monthly.sizes["time"] != days:
+        raise ValueError(
+            f"{variable} {year}-{month:02d}: got {monthly.sizes['time']} days, "
+            f"expected {days}"
+        )
+
+    monthly.attrs.pop("_NCProperties", None)
+    monthly.attrs["archive_box"] = (
+        f"lat {ARCHIVE_LAT_MIN}-{ARCHIVE_LAT_MAX}, "
+        f"lon {ARCHIVE_LON_MIN}-{ARCHIVE_LON_MAX}"
+    )
+
+    # Write to a temporary name first, so an interrupted run never leaves a
+    # half-written file that would be skipped as "already exists" next time.
+    out_file.parent.mkdir(parents=True, exist_ok=True)
+    tmp_file = out_file.with_name(out_file.name + ".tmp")
+    monthly.to_netcdf(tmp_file, engine="h5netcdf")
+    tmp_file.replace(out_file)
+
     print(f"Saved {out_file.name}")
 
 
-def download_year_with_retry(year, out_dir, attempts=3, wait=10):
-    url = URL.format(year=year)
+def download_year_with_retry(variable, year, attempts=3, wait=10):
+    url = BASE_URL.format(prefix=VARIABLES[variable], year=year)
 
-    for attempt in range(attempts):
+    for attempt in range(1, attempts + 1):
         try:
-            ds = xr.open_dataset(url)
-            for month in range(1, 13):
-                download_month(ds, year, month, out_dir)
-            ds.close()
-            return
-        except RuntimeError as e:
-            print(f"Year {year} attempt {attempt + 1} failed: {e}")
+            with xr.open_dataset(url) as ds:
+                for month in range(1, 13):
+                    download_month(ds, variable, year, month)
+            return True
+        except (RuntimeError, OSError) as e:
+            print(f"{variable} {year} attempt {attempt} failed: {e}")
             time.sleep(wait)
 
-    print(f"WARNING: Year {year} failed after {attempts} attempts — skipping")
+    print(f"WARNING: {variable} {year} failed after {attempts} attempts")
+    return False
 
 
 if __name__ == "__main__":
+    args = parse_args()
     overall_start = time.time()
+    ARCHIVE_DIR.mkdir(parents=True, exist_ok=True)
+    failed = []
 
-    for year in range(START_YEAR, END_YEAR + 1):
-        year_start = time.time()
-        print(f"\n=== Processing {year} ===")
+    for variable in args.variables:
+        for year in range(args.start, args.end + 1):
+            year_start = time.time()
+            print(f"\n=== {variable} {year} ===")
 
-        download_year_with_retry(year, OUT_DIR)
+            if not download_year_with_retry(variable, year):
+                failed.append((variable, year))
 
-        year_elapsed = time.time() - year_start
-        print(f"--- {year} completed in {timedelta(seconds=round(year_elapsed))} ---")
+            elapsed = timedelta(seconds=round(time.time() - year_start))
+            print(f"--- {variable} {year} finished in {elapsed} ---")
 
-    overall_elapsed = time.time() - overall_start
-    print(f"\nAll years processed in {timedelta(seconds=round(overall_elapsed))}.")
+    total = timedelta(seconds=round(time.time() - overall_start))
+    print(f"\nFinished in {total}.")
+
+    if failed:
+        print("\nThese could not be downloaded. Run the script again to retry:")
+        for variable, year in failed:
+            print(f"  {variable} {year}")
+        sys.exit(1)
