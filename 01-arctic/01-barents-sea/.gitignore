@@ -20,6 +20,7 @@ Thumbs.db
 # Raw and processed scientific data
 data/raw/*
 data/processed/*
+data/archive/
 
 # Keep the directories themselves in Git
 !data/raw/.gitkeep
