@@ -1,0 +1,29 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "barents-sea"
+version = "0.1.0"
+description = "Barents Sea sea surface temperature trend analysis (NOAA OISST, 1982 to 2025)"
+requires-python = ">=3.11"
+dependencies = [
+    "numpy",
+    "pandas",
+    "xarray",
+    "netCDF4",
+    "h5netcdf",
+    "matplotlib",
+    "cartopy",
+    "scipy",
+    "statsmodels",
+]
+
+[tool.setuptools]
+packages = ["barents"]
+
+[tool.ruff]
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I"]

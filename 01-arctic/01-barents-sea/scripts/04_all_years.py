@@ -2,7 +2,7 @@
 Milestone 2 — Full historical download (archive)
 
 Downloads daily NOAA OISST (PSL high-resolution files) for the archive box
-defined in src/domain.py, month by month to avoid OPeNDAP failures.
+defined in barents/domain.py, month by month to avoid OPeNDAP failures.
 
 Variables: sst, icec (sea-ice concentration), err (SST uncertainty).
 Output:    data/archive/<variable>/<variable><year><month>.nc
@@ -24,7 +24,7 @@ from datetime import timedelta
 
 import xarray as xr
 
-from src.archive import (
+from barents.archive import (
     ARCHIVE_DIR,
     BASE_URL,
     END_YEAR,
@@ -32,7 +32,7 @@ from src.archive import (
     VARIABLES,
     archive_file,
 )
-from src.domain import (
+from barents.domain import (
     ARCHIVE_LAT_MAX,
     ARCHIVE_LAT_MIN,
     ARCHIVE_LON_MAX,

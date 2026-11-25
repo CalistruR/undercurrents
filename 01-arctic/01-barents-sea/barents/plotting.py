@@ -4,7 +4,7 @@ import matplotlib.pyplot as plt
 import cartopy.crs as ccrs
 import cartopy.feature as cfeature
 
-from src.domain import LAT_MIN, LAT_MAX, LON_MIN, LON_MAX
+from barents.domain import LAT_MIN, LAT_MAX, LON_MIN, LON_MAX
 
 
 def plot_barents_map(

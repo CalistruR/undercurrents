@@ -1,4 +1,4 @@
-from src.domain import get_barents_domain
+from barents.domain import get_barents_domain
 from pathlib import Path
 import xarray as xr
 import matplotlib.pyplot as plt

@@ -2,7 +2,7 @@
 Milestone 2 — Daily mean SST time series for the Barents Sea
 
 Reads the monthly sst files from data/archive/sst/, cuts each one to the
-analysis domain (src/domain.py), and computes the area-weighted daily mean
+analysis domain (barents/domain.py), and computes the area-weighted daily mean
 (cells are weighted by cos(latitude) because 0.25 degree cells get smaller
 towards the pole). Missing cells (land) are ignored.
 
@@ -25,8 +25,8 @@ import numpy as np
 import pandas as pd
 import xarray as xr
 
-from src.archive import END_YEAR, PROCESSED_DIR, START_YEAR, archive_file
-from src.domain import LAT_MAX, LAT_MIN, LON_MAX, LON_MIN, get_barents_domain
+from barents.archive import END_YEAR, PROCESSED_DIR, START_YEAR, archive_file
+from barents.domain import LAT_MAX, LAT_MIN, LON_MAX, LON_MIN, get_barents_domain
 
 
 def parse_args():

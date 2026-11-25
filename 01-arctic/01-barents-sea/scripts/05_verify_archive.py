@@ -7,7 +7,7 @@ For every monthly file in data/archive/ this checks that:
   3. its grid (lat/lon) is identical to the reference grid (first sst file)
   4. the values are not all missing and stay inside a plausible range
 
-It also checks that the grid lies inside the archive box from src/domain.py,
+It also checks that the grid lies inside the archive box from barents/domain.py,
 and reports the largest sea-ice value so you can see its units.
 
 Nothing stops at the first problem: all problems are collected and listed at
@@ -24,8 +24,8 @@ import sys
 import numpy as np
 import xarray as xr
 
-from src.archive import END_YEAR, START_YEAR, VARIABLES, archive_file
-from src.domain import (
+from barents.archive import END_YEAR, START_YEAR, VARIABLES, archive_file
+from barents.domain import (
     ARCHIVE_LAT_MAX,
     ARCHIVE_LAT_MIN,
     ARCHIVE_LON_MAX,
@@ -143,7 +143,7 @@ def main():
             and lon.max() <= ARCHIVE_LON_MAX
         )
         if not inside:
-            all_problems.append("grid is outside the archive box in src/domain.py")
+            all_problems.append("grid is outside the archive box in barents/domain.py")
 
     for variable, value in largest.items():
         print(f"Largest {variable} value seen: {value:.3f}")

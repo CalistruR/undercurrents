@@ -30,3 +30,6 @@ data/archive/
 *.tmp
 *.log
 *.zip
+
+# Install filex
+*.egg-info/
