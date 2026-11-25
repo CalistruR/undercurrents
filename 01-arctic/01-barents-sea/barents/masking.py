@@ -2,6 +2,7 @@
 
 import numpy as np
 
+
 def compare_sst_ice_mask(sst, ice):
     """Compare valid-data coverage between SST and sea-ice fields.
     Return dict summarizing overlab between the two masks.
@@ -9,11 +10,12 @@ def compare_sst_ice_mask(sst, ice):
 
     sst_valid = sst.notnull()
 
-    return{
+    return {
         "sst_valid_cells": sst_valid.sum().item(),
         "sst_valid_with_ice": (sst_valid & ice.notnull()).sum().item(),
-        "sst_valid_without_ice": (sst_valid & ice.isnull()).sum().item()
+        "sst_valid_without_ice": (sst_valid & ice.isnull()).sum().item(),
     }
+
 
 def sst_ice_scatter_values(sst, ice):
     """Return flattened, NaN-filtered (ice %, SST) value pairs for scatter validation."""
@@ -44,5 +46,3 @@ def cold_floor_ice_check(sst, ice, threshold_pct=35):
         "n_above_threshold": int(n_above),
         "pct_above_threshold": round(100 * n_above / n_total, 2) if n_total else None,
     }
-
-

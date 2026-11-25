@@ -14,16 +14,13 @@ START_YEAR = 1982
 END_YEAR = 2025
 
 # NOAA PSL high-resolution OISST (0.25 degree, daily), one file per variable and year.
-BASE_URL = (
-    "https://psl.noaa.gov/thredds/dodsC/Datasets/noaa.oisst.v2.highres/"
-    "{prefix}.{year}.nc"
-)
+BASE_URL = "https://psl.noaa.gov/thredds/dodsC/Datasets/noaa.oisst.v2.highres/{prefix}.{year}.nc"
 
 # variable name inside the file -> file prefix on the server
 VARIABLES = {
-    "sst": "sst.day.mean",    # sea surface temperature (degrees C)
+    "sst": "sst.day.mean",  # sea surface temperature (degrees C)
     "icec": "icec.day.mean",  # sea-ice concentration
-    "err": "sst.day.err",     # estimated SST uncertainty (degrees C)
+    "err": "sst.day.err",  # estimated SST uncertainty (degrees C)
 }
 
 

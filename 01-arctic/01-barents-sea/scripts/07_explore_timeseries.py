@@ -4,9 +4,8 @@
 
 from pathlib import Path
 
-import pandas as pd
 import matplotlib.pyplot as plt
-
+import pandas as pd
 
 # ============================================================
 # 02 — Load and inspect SST data
@@ -14,19 +13,10 @@ import matplotlib.pyplot as plt
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 
-FIGURES_DIR = (
-    PROJECT_ROOT
-    / "figures"
-    / "milestone_02_historical_analysis"
-)
+FIGURES_DIR = PROJECT_ROOT / "figures" / "milestone_02_historical_analysis"
 FIGURES_DIR.mkdir(parents=True, exist_ok=True)
 
-DATA_FILE = (
-        PROJECT_ROOT
-        / "data"
-        / "processed"
-        / "barents_daily_mean_sst.csv"
-)
+DATA_FILE = PROJECT_ROOT / "data" / "processed" / "barents_daily_mean_sst.csv"
 
 df = pd.read_csv(DATA_FILE, parse_dates=["date"])
 
@@ -43,11 +33,7 @@ print(df["mean_sst"].describe())
 
 fig, ax = plt.subplots(figsize=(14, 6))
 
-ax.plot(
-    df["date"],
-    df["mean_sst"],
-    linewidth=0.5
-)
+ax.plot(df["date"], df["mean_sst"], linewidth=0.5)
 
 ax.set_title("Barents Sea Daily Mean SST, 1982–2025")
 ax.set_xlabel("Year")
@@ -55,11 +41,7 @@ ax.set_ylabel("Sea Surface Temperature (°C)")
 
 fig.tight_layout()
 
-fig.savefig(
-    FIGURES_DIR / "barents_daily_sst_1982_2025.png",
-    dpi=300,
-    bbox_inches="tight"
-)
+fig.savefig(FIGURES_DIR / "barents_daily_sst_1982_2025.png", dpi=300, bbox_inches="tight")
 
 plt.show()
 
@@ -70,21 +52,14 @@ plt.show()
 
 df["month"] = df["date"].dt.month
 
-monthly_climatology = (
-    df.groupby("month")["mean_sst"]
-    .mean()
-)
+monthly_climatology = df.groupby("month")["mean_sst"].mean()
 
 print("\nMonthly climatology:")
 print(monthly_climatology)
 
 fig, ax = plt.subplots(figsize=(10, 6))
 
-ax.plot(
-    monthly_climatology.index,
-    monthly_climatology.values,
-    marker="o"
-)
+ax.plot(monthly_climatology.index, monthly_climatology.values, marker="o")
 
 ax.set_title("Barents Sea Mean Seasonal Cycle, 1982–2025")
 ax.set_xlabel("Month")
@@ -94,11 +69,7 @@ ax.set_xticks(range(1, 13))
 
 fig.tight_layout()
 
-fig.savefig(
-    FIGURES_DIR / "barents_seasonal_cycle_1982_2025.png",
-    dpi=300,
-    bbox_inches="tight"
-)
+fig.savefig(FIGURES_DIR / "barents_seasonal_cycle_1982_2025.png", dpi=300, bbox_inches="tight")
 
 plt.show()
 
@@ -109,16 +80,11 @@ plt.show()
 
 df["month_day"] = df["date"].dt.strftime("%m-%d")
 
-daily_climatology = (
-    df.groupby("month_day")["mean_sst"]
-    .mean()
-)
+daily_climatology = df.groupby("month_day")["mean_sst"].mean()
 
 df["climatology"] = df["month_day"].map(daily_climatology)
 
-df["sst_anomaly"] = (
-    df["mean_sst"] - df["climatology"]
-)
+df["sst_anomaly"] = df["mean_sst"] - df["climatology"]
 
 
 # ============================================================
@@ -128,23 +94,13 @@ df["sst_anomaly"] = (
 print("\nAnomaly statistics:")
 print(df["sst_anomaly"].describe())
 
-print(
-    "\nMean anomaly:",
-    df["sst_anomaly"].mean()
-)
+print("\nMean anomaly:", df["sst_anomaly"].mean())
 
 fig, ax = plt.subplots(figsize=(14, 6))
 
-ax.plot(
-    df["date"],
-    df["sst_anomaly"],
-    linewidth=0.5
-)
+ax.plot(df["date"], df["sst_anomaly"], linewidth=0.5)
 
-ax.axhline(
-    0,
-    linewidth=1
-)
+ax.axhline(0, linewidth=1)
 
 ax.set_title("Barents Sea Daily SST Anomalies, 1982–2025")
 ax.set_xlabel("Year")
@@ -152,11 +108,7 @@ ax.set_ylabel("SST Anomaly (°C)")
 
 fig.tight_layout()
 
-fig.savefig(
-    FIGURES_DIR / "barents_daily_sst_anomalies_1982_2025.png",
-    dpi=300,
-    bbox_inches="tight"
-)
+fig.savefig(FIGURES_DIR / "barents_daily_sst_anomalies_1982_2025.png", dpi=300, bbox_inches="tight")
 
 plt.show()
 
@@ -167,26 +119,16 @@ plt.show()
 
 df["year"] = df["date"].dt.year
 
-annual_anomaly = (
-    df.groupby("year")["sst_anomaly"].mean()
-)
+annual_anomaly = df.groupby("year")["sst_anomaly"].mean()
 
 print("\nAnnual mean SST anomalies:")
 print(annual_anomaly)
 
 fig, ax = plt.subplots(figsize=(14, 6))
 
-ax.plot(
-    annual_anomaly.index,
-    annual_anomaly.values,
-    marker="o",
-    linewidth=1.5
-)
+ax.plot(annual_anomaly.index, annual_anomaly.values, marker="o", linewidth=1.5)
 
-ax.axhline(
-    0,
-    linewidth=1
-)
+ax.axhline(0, linewidth=1)
 
 ax.set_title("Barents Sea Annual Mean SST Anomalies, 1982-2025")
 ax.set_xlabel("Year")
@@ -195,9 +137,7 @@ ax.set_ylabel("SST Anomaly (°C)")
 fig.tight_layout()
 
 fig.savefig(
-    FIGURES_DIR / "barents_annual_sst_anomalies_1982_2025.png",
-    dpi=300,
-    bbox_inches="tight"
+    FIGURES_DIR / "barents_annual_sst_anomalies_1982_2025.png", dpi=300, bbox_inches="tight"
 )
 
 plt.show()
@@ -246,7 +186,6 @@ positive_runs = []
 current_run = []
 
 for year, anomaly in annual_anomaly.items():
-
     if anomaly > 0:
         current_run.append(year)
 
@@ -261,15 +200,9 @@ if current_run:
 print("\nConsecutive positive anomaly periods:")
 
 for run in positive_runs:
-    print(
-        f"{run[0]}–{run[-1]}: "
-        f"{len(run)} consecutive years"
-    )
+    print(f"{run[0]}–{run[-1]}: {len(run)} consecutive years")
 
 longest_run = max(positive_runs, key=len)
 
 print("\nLongest positive anomaly sequence:")
-print(
-    f"{longest_run[0]}–{longest_run[-1]}: "
-    f"{len(longest_run)} years"
-)
+print(f"{longest_run[0]}–{longest_run[-1]}: {len(longest_run)} years")

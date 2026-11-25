@@ -1,10 +1,10 @@
 """Polar stereographic plotting for the Barents Sea study domain."""
 
-import matplotlib.pyplot as plt
 import cartopy.crs as ccrs
 import cartopy.feature as cfeature
+import matplotlib.pyplot as plt
 
-from barents.domain import LAT_MIN, LAT_MAX, LON_MIN, LON_MAX
+from barents.domain import LAT_MAX, LAT_MIN, LON_MAX, LON_MIN
 
 
 def plot_barents_map(
@@ -23,9 +23,13 @@ def plot_barents_map(
     ax.set_extent([LON_MIN, LON_MAX, LAT_MIN, LAT_MAX], crs=ccrs.PlateCarree())
 
     sst_map = ax.pcolormesh(
-        sst.lon, sst.lat, sst,
+        sst.lon,
+        sst.lat,
+        sst,
         transform=ccrs.PlateCarree(),
-        cmap=cmap, vmin=vmin, vmax=vmax,
+        cmap=cmap,
+        vmin=vmin,
+        vmax=vmax,
         shading="auto",
     )
 
@@ -35,9 +39,14 @@ def plot_barents_map(
     if ice is not None:
         ice_area = (ice >= ice_threshold).astype(int)
         ax.contour(
-            ice.lon, ice.lat, ice_area,
-            levels=[0.5], colors="black", linewidths=1.5,
-            transform=ccrs.PlateCarree(), zorder=5,
+            ice.lon,
+            ice.lat,
+            ice_area,
+            levels=[0.5],
+            colors="black",
+            linewidths=1.5,
+            transform=ccrs.PlateCarree(),
+            zorder=5,
         )
 
     gl = ax.gridlines(draw_labels=True, linewidth=0.5, alpha=0.5, linestyle="--")

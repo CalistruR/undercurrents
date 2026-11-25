@@ -4,12 +4,11 @@
 
 from pathlib import Path
 
-import pandas as pd
-import numpy as np
 import matplotlib.pyplot as plt
-from scipy.stats import t
+import numpy as np
+import pandas as pd
 import statsmodels.api as sm
-
+from scipy.stats import t
 
 # ==========================================
 # 02 — Load SST data
@@ -17,19 +16,10 @@ import statsmodels.api as sm
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 
-FIGURES_DIR = (
-    PROJECT_ROOT
-    / "figures"
-    / "milestone_02_historical_analysis"
-)
+FIGURES_DIR = PROJECT_ROOT / "figures" / "milestone_02_historical_analysis"
 FIGURES_DIR.mkdir(parents=True, exist_ok=True)
 
-DATA_FILE = (
-    PROJECT_ROOT
-    / "data"
-    / "processed"
-    / "barents_daily_mean_sst.csv"
-)
+DATA_FILE = PROJECT_ROOT / "data" / "processed" / "barents_daily_mean_sst.csv"
 
 df = pd.read_csv(DATA_FILE, parse_dates=["date"])
 
@@ -40,18 +30,11 @@ df = pd.read_csv(DATA_FILE, parse_dates=["date"])
 
 df["month_day"] = df["date"].dt.strftime("%m-%d")
 
-daily_climatology = (
-    df.groupby("month_day")["mean_sst"]
-    .mean()
-)
+daily_climatology = df.groupby("month_day")["mean_sst"].mean()
 
-df["climatology"] = (
-    df["month_day"].map(daily_climatology)
-)
+df["climatology"] = df["month_day"].map(daily_climatology)
 
-df["sst_anomaly"] = (
-    df["mean_sst"] - df["climatology"]
-)
+df["sst_anomaly"] = df["mean_sst"] - df["climatology"]
 
 
 # ==========================================
@@ -60,10 +43,7 @@ df["sst_anomaly"] = (
 
 df["year"] = df["date"].dt.year
 
-annual_anomaly = (
-    df.groupby("year")["sst_anomaly"]
-    .mean()
-)
+annual_anomaly = df.groupby("year")["sst_anomaly"].mean()
 
 print("Annual observations:", len(annual_anomaly))
 print("Start year:", annual_anomaly.index.min())
@@ -117,7 +97,7 @@ print("\nRegression residuals (first five):", residuals[:5])
 # 09 — Evaluate regression fit
 # ==========================================
 
-sse = np.sum(residuals ** 2)
+sse = np.sum(residuals**2)
 
 tss = np.sum((y - np.mean(y)) ** 2)
 
@@ -161,10 +141,7 @@ print("Upper bownd:", round(ci_upper * 10, 4))
 # 12 — Check residual autocorrelation
 # ==========================================
 
-lag1_corr = np.corrcoef(
-    residuals[:-1],
-    residuals[1:]
-)[0, 1]
+lag1_corr = np.corrcoef(residuals[:-1], residuals[1:])[0, 1]
 
 print("\nLag-1 residual autocorrelation:", round(lag1_corr, 4))
 
@@ -175,10 +152,7 @@ print("\nLag-1 residual autocorrelation:", round(lag1_corr, 4))
 
 X = sm.add_constant(x)
 
-model = sm.OLS(y, X).fit(
-    cov_type="HAC",
-    cov_kwds={"maxlags": 1}
-)
+model = sm.OLS(y, X).fit(cov_type="HAC", cov_kwds={"maxlags": 1})
 
 hac_slope = model.params[1]
 hac_se = model.bse[1]
@@ -198,19 +172,12 @@ print("95% CI upper:", round(hac_ci[1] * 10, 4), "(°C/decade)")
 print("\nHAC sensitivity analysis:")
 
 for lag in [1, 2, 3, 4]:
-    model_lag = sm.OLS(y, X).fit(
-        cov_type="HAC",
-        cov_kwds={"maxlags": lag}
-    )
+    model_lag = sm.OLS(y, X).fit(cov_type="HAC", cov_kwds={"maxlags": lag})
 
     se_decade = model_lag.bse[1] * 10
     ci_decade = model_lag.conf_int()[1] * 10
 
-    print(
-        f"Lag {lag}: "
-        f"SE = {se_decade:.4f}, "
-        f"95% CI = [{ci_decade[0]:.4f}, {ci_decade[1]:.4f}]"
-    )
+    print(f"Lag {lag}: SE = {se_decade:.4f}, 95% CI = [{ci_decade[0]:.4f}, {ci_decade[1]:.4f}]")
 
 
 # ==========================================
@@ -233,9 +200,7 @@ plt.grid(alpha=0.3)
 plt.tight_layout()
 
 plt.savefig(
-    FIGURES_DIR / "barents_regression_residuals_1982_2025.png",
-    dpi=300,
-    bbox_inches="tight"
+    FIGURES_DIR / "barents_regression_residuals_1982_2025.png", dpi=300, bbox_inches="tight"
 )
 
 plt.show()
@@ -248,10 +213,7 @@ plt.show()
 print("\nResidual autocorrelation by lag:")
 
 for lag in range(1, 6):
-    correlation = np.corrcoef(
-        residuals[:-lag],
-        residuals[lag:]
-    )[0, 1]
+    correlation = np.corrcoef(residuals[:-lag], residuals[lag:])[0, 1]
 
     print(f"Lag {lag}: {correlation:.4f}")
 
@@ -270,7 +232,7 @@ ax.plot(
     marker="o",
     markersize=4,
     linewidth=1.5,
-    label="Observed annual SST anomaly"
+    label="Observed annual SST anomaly",
 )
 
 # Fitted linear regression trend
@@ -279,16 +241,13 @@ ax.plot(
     y_pred,
     color="#D95F45",
     linewidth=2.5,
-    label=f"Linear trend: +{trend_per_decade:.3f} °C/decade"
+    label=f"Linear trend: +{trend_per_decade:.3f} °C/decade",
 )
 
 # HAC-adjusted confidence band for the fitted trend
 cov_beta = model.cov_params()
 
-fitted_variance = np.einsum(
-    "ij,jk,ik->i",
-    X, cov_beta, X
-)
+fitted_variance = np.einsum("ij,jk,ik->i", X, cov_beta, X)
 
 fitted_se = np.sqrt(np.maximum(fitted_variance, 0))
 
@@ -298,29 +257,15 @@ band_lower = y_pred - z_critical * fitted_se
 band_upper = y_pred + z_critical * fitted_se
 
 ax.fill_between(
-    years,
-    band_lower,
-    band_upper,
-    color="#D95F45",
-    alpha=0.15,
-    label="95% HAC confidence band"
+    years, band_lower, band_upper, color="#D95F45", alpha=0.15, label="95% HAC confidence band"
 )
 
 # Zero-anomaly reference line
-ax.axhline(
-    0,
-    color="#777777",
-    linestyle="--",
-    linewidth=1,
-    alpha=0.7
-)
+ax.axhline(0, color="#777777", linestyle="--", linewidth=1, alpha=0.7)
 
 # Labels and title
 ax.set_title(
-    "Barents Sea | Annual Sea Surface Temperature Anomalies",
-    fontsize=16,
-    fontweight="bold",
-    pad=20
+    "Barents Sea | Annual Sea Surface Temperature Anomalies", fontsize=16, fontweight="bold", pad=20
 )
 
 ax.set_xlabel("Year", fontsize=12)
@@ -338,19 +283,16 @@ ax.legend(frameon=False, fontsize=10)
 
 # Statistical annotation
 ax.text(
-    0.02, 0.96,
+    0.02,
+    0.96,
     f"1982–2025 | R² = {r_squared:.3f}",
     transform=ax.transAxes,
     fontsize=10,
-    verticalalignment="top"
+    verticalalignment="top",
 )
 
 plt.tight_layout()
 
-plt.savefig(
-    FIGURES_DIR / "barents_annual_sst_trend_1982_2025.png",
-    dpi=300,
-    bbox_inches="tight"
-)
+plt.savefig(FIGURES_DIR / "barents_annual_sst_trend_1982_2025.png", dpi=300, bbox_inches="tight")
 
 plt.show()

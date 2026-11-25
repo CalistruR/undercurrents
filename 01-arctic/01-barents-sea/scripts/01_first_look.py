@@ -13,12 +13,11 @@ Study domain: 68–80°N, 15–60°E
 # ============================================================
 from pathlib import Path
 
-import numpy as np
-import xarray as xr
-import matplotlib.pyplot as plt
 import cartopy.crs as ccrs
 import cartopy.feature as cfeature
-
+import matplotlib.pyplot as plt
+import numpy as np
+import xarray as xr
 
 # ============================================================
 # 02 — LOAD AND INSPECT OISST
@@ -34,19 +33,10 @@ import cartopy.feature as cfeature
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 
-FIGURES_DIR = (
-    PROJECT_ROOT
-    / "figures"
-    / "milestone_01_first_look"
-)
+FIGURES_DIR = PROJECT_ROOT / "figures" / "milestone_01_first_look"
 FIGURES_DIR.mkdir(parents=True, exist_ok=True)
 
-OISST_FILE = (
-    PROJECT_ROOT
-    / "data"
-    / "raw"
-    / "oisst-avhrr-v02r01.20240101.nc"
-)
+OISST_FILE = PROJECT_ROOT / "data" / "raw" / "oisst-avhrr-v02r01.20240101.nc"
 
 ds = xr.open_dataset(OISST_FILE)
 
@@ -70,20 +60,14 @@ global_sst.plot(
     cmap="RdBu_r",
     vmin=-5,
     vmax=30,
-    cbar_kwargs={
-        "label": "Sea surface temperature (°C)"
-    },
+    cbar_kwargs={"label": "Sea surface temperature (°C)"},
 )
 
 plt.title("Global SST — 1 January 2024")
 plt.xlabel("Longitude")
 plt.ylabel("Latitude")
 
-plt.savefig(
-    FIGURES_DIR / "global_sst_2024_01_01.png",
-    dpi=300,
-    bbox_inches="tight"
-)
+plt.savefig(FIGURES_DIR / "global_sst_2024_01_01.png", dpi=300, bbox_inches="tight")
 
 plt.show()
 
@@ -132,20 +116,14 @@ barents_sst.plot(
     cmap="RdBu_r",
     vmin=-2,
     vmax=10,
-    cbar_kwargs={
-        "label": "Sea surface temperature (°C)"
-    },
+    cbar_kwargs={"label": "Sea surface temperature (°C)"},
 )
 
 plt.title("Barents Sea SST — 1 January 2024")
 plt.xlabel("Longitude")
 plt.ylabel("Latitude")
 
-plt.savefig(
-    FIGURES_DIR / "barents_sst_2024_01_01.png",
-    dpi=300,
-    bbox_inches="tight"
-)
+plt.savefig(FIGURES_DIR / "barents_sst_2024_01_01.png", dpi=300, bbox_inches="tight")
 
 plt.show()
 
@@ -158,9 +136,7 @@ total_cells = barents_sst.size
 missing_sst_cells = barents_sst.isnull().sum().item()
 valid_sst_cells = barents_sst.notnull().sum().item()
 
-missing_sst_percentage = (
-    100 * missing_sst_cells / total_cells
-)
+missing_sst_percentage = 100 * missing_sst_cells / total_cells
 
 print("\nSST coverage in the Barents Sea study domain:")
 print("Total grid cells:", total_cells)
@@ -185,17 +161,11 @@ missing_sst.astype(int).plot(
     },
 )
 
-plt.title(
-    "Missing SST values — Barents Sea study domain"
-)
+plt.title("Missing SST values — Barents Sea study domain")
 plt.xlabel("Longitude")
 plt.ylabel("Latitude")
 
-plt.savefig(
-    FIGURES_DIR / "barents_missing_2024_01_01.png",
-    dpi=300,
-    bbox_inches="tight"
-)
+plt.savefig(FIGURES_DIR / "barents_missing_2024_01_01.png", dpi=300, bbox_inches="tight")
 
 plt.show()
 
@@ -211,44 +181,28 @@ print("\nSea-ice concentration:")
 print("Minimum:", barents_ice.min().item())
 print("Maximum:", barents_ice.max().item())
 
-valid_ice_cells = (
-    barents_ice.notnull().sum().item()
-)
+valid_ice_cells = barents_ice.notnull().sum().item()
 
-missing_ice_cells = (
-    barents_ice.isnull().sum().item()
-)
+missing_ice_cells = barents_ice.isnull().sum().item()
 
 print("Total grid cells:", barents_ice.size)
 print("Valid ice cells:", valid_ice_cells)
 print("Missing ice cells:", missing_ice_cells)
 
-valid_ice_values = barents_ice.values[
-    ~np.isnan(barents_ice.values)
-]
+valid_ice_values = barents_ice.values[~np.isnan(barents_ice.values)]
 
 print("\nLowest sea-ice concentration values:")
-print(
-    np.unique(valid_ice_values)[:10]
-)
+print(np.unique(valid_ice_values)[:10])
 
 barents_ice.plot(
-    cbar_kwargs={
-        "label": "Sea-ice concentration"
-    },
+    cbar_kwargs={"label": "Sea-ice concentration"},
 )
 
-plt.title(
-    "Sea-ice concentration — Barents Sea study domain"
-)
+plt.title("Sea-ice concentration — Barents Sea study domain")
 plt.xlabel("Longitude")
 plt.ylabel("Latitude")
 
-plt.savefig(
-    FIGURES_DIR / "barents_sea_ice_2024_01_01.png",
-    dpi=300,
-    bbox_inches="tight"
-)
+plt.savefig(FIGURES_DIR / "barents_sea_ice_2024_01_01.png", dpi=300, bbox_inches="tight")
 
 plt.show()
 
@@ -256,19 +210,11 @@ plt.show()
 
 sst_valid_mask = barents_sst.notnull()
 
-sst_valid_cells = (
-    sst_valid_mask.sum().item()
-)
+sst_valid_cells = sst_valid_mask.sum().item()
 
-sst_valid_with_ice = (
-    sst_valid_mask
-    & barents_ice.notnull()
-).sum().item()
+sst_valid_with_ice = (sst_valid_mask & barents_ice.notnull()).sum().item()
 
-sst_valid_without_ice = (
-    sst_valid_mask
-    & barents_ice.isnull()
-).sum().item()
+sst_valid_without_ice = (sst_valid_mask & barents_ice.isnull()).sum().item()
 
 print("\nComparison of SST and sea-ice coverage:")
 print("Valid SST cells:", sst_valid_cells)
@@ -291,13 +237,9 @@ print(
 
 min_sst = barents_sst.min().item()
 
-cold_mask = (
-    barents_sst == min_sst
-)
+cold_mask = barents_sst == min_sst
 
-n_cold_cells = (
-    cold_mask.sum().item()
-)
+n_cold_cells = cold_mask.sum().item()
 
 print("\nColdest SST cells:")
 print("Minimum SST:", min_sst, "°C")
@@ -306,13 +248,9 @@ print(
     n_cold_cells,
 )
 
-ice_at_cold = (
-    barents_ice.where(cold_mask)
-)
+ice_at_cold = barents_ice.where(cold_mask)
 
-cold_cells_with_ice = (
-    ice_at_cold.notnull().sum().item()
-)
+cold_cells_with_ice = ice_at_cold.notnull().sum().item()
 
 print(
     "Cold cells with ice data:",
@@ -331,27 +269,15 @@ print(
 
 cold_ice_values = ice_at_cold.values
 
-cold_ice_values = cold_ice_values[
-    ~np.isnan(cold_ice_values)
-]
+cold_ice_values = cold_ice_values[~np.isnan(cold_ice_values)]
 
-n_cold_with_ice = len(
-    cold_ice_values
-)
+n_cold_with_ice = len(cold_ice_values)
 
-n_at_or_above_35 = (
-    cold_ice_values >= 0.35
-).sum()
+n_at_or_above_35 = (cold_ice_values >= 0.35).sum()
 
-n_below_35 = (
-    cold_ice_values < 0.35
-).sum()
+n_below_35 = (cold_ice_values < 0.35).sum()
 
-percent_at_or_above_35 = (
-    100
-    * n_at_or_above_35
-    / n_cold_with_ice
-)
+percent_at_or_above_35 = 100 * n_at_or_above_35 / n_cold_with_ice
 
 print("\nIce concentration at minimum-SST cells:")
 print(
@@ -378,29 +304,13 @@ print(
 # Examine the full relationship between SST
 # and sea-ice concentration.
 
-valid_sst_ice = (
-    barents_sst.notnull()
-    & barents_ice.notnull()
-)
+valid_sst_ice = barents_sst.notnull() & barents_ice.notnull()
 
-sst_values = (
-    barents_sst
-    .where(valid_sst_ice)
-    .values
-    .flatten()
-)
+sst_values = barents_sst.where(valid_sst_ice).values.flatten()
 
-ice_values = (
-    barents_ice
-    .where(valid_sst_ice)
-    .values
-    .flatten()
-)
+ice_values = barents_ice.where(valid_sst_ice).values.flatten()
 
-keep = (
-    ~np.isnan(sst_values)
-    & ~np.isnan(ice_values)
-)
+keep = ~np.isnan(sst_values) & ~np.isnan(ice_values)
 
 sst_values = sst_values[keep]
 ice_values = ice_values[keep]
@@ -428,17 +338,10 @@ plt.axhline(
 
 plt.xlabel("Sea-ice concentration (%)")
 plt.ylabel("Sea surface temperature (°C)")
-plt.title(
-    "SST vs sea-ice concentration — "
-    "Barents Sea, 1 January 2024"
-)
+plt.title("SST vs sea-ice concentration — Barents Sea, 1 January 2024")
 plt.legend()
 
-plt.savefig(
-    FIGURES_DIR / "barents_vs_sea_ice_2024_01_01.png",
-    dpi=300,
-    bbox_inches="tight"
-)
+plt.savefig(FIGURES_DIR / "barents_vs_sea_ice_2024_01_01.png", dpi=300, bbox_inches="tight")
 
 plt.show()
 
@@ -480,55 +383,27 @@ barents_err.plot(
     cmap="viridis",
     vmin=barents_err.min().item(),
     vmax=barents_err.max().item(),
-    cbar_kwargs={
-        "label": (
-            "Estimated SST error "
-            "standard deviation (°C)"
-        )
-    },
+    cbar_kwargs={"label": ("Estimated SST error standard deviation (°C)")},
 )
 
-plt.title(
-    "Estimated SST uncertainty — "
-    "Barents Sea, 1 January 2024"
-)
+plt.title("Estimated SST uncertainty — Barents Sea, 1 January 2024")
 
 plt.xlabel("Longitude")
 plt.ylabel("Latitude")
-plt.savefig(
-    FIGURES_DIR / "barents_sst_uncertainty_2024_01_01.png",
-    dpi=300,
-    bbox_inches="tight"
-)
+plt.savefig(FIGURES_DIR / "barents_sst_uncertainty_2024_01_01.png", dpi=300, bbox_inches="tight")
 plt.show()
 
 # Compare SST uncertainty with sea-ice concentration
 # to see whether larger ice concentrations correspond
 # to larger estimated SST errors.
 
-valid_err_ice = (
-    barents_err.notnull()
-    & barents_ice.notnull()
-)
+valid_err_ice = barents_err.notnull() & barents_ice.notnull()
 
-err_values = (
-    barents_err
-    .where(valid_err_ice)
-    .values
-    .flatten()
-)
+err_values = barents_err.where(valid_err_ice).values.flatten()
 
-ice_values = (
-    barents_ice
-    .where(valid_err_ice)
-    .values
-    .flatten()
-)
+ice_values = barents_ice.where(valid_err_ice).values.flatten()
 
-keep = (
-    ~np.isnan(err_values)
-    & ~np.isnan(ice_values)
-)
+keep = ~np.isnan(err_values) & ~np.isnan(ice_values)
 
 err_values = err_values[keep]
 ice_values = ice_values[keep]
@@ -543,18 +418,10 @@ plt.scatter(
 )
 
 plt.xlabel("Sea-ice concentration (%)")
-plt.ylabel(
-    "Estimated SST error "
-    "standard deviation (°C)"
-)
-plt.title(
-    "SST uncertainty vs sea-ice concentration — "
-    "Barents Sea, 1 January 2024"
-)
+plt.ylabel("Estimated SST error standard deviation (°C)")
+plt.title("SST uncertainty vs sea-ice concentration — Barents Sea, 1 January 2024")
 plt.savefig(
-    FIGURES_DIR / "barents_uncertainty_vs_sea_ice_2024_01_01.png",
-    dpi=300,
-    bbox_inches="tight"
+    FIGURES_DIR / "barents_uncertainty_vs_sea_ice_2024_01_01.png", dpi=300, bbox_inches="tight"
 )
 
 plt.show()
@@ -596,22 +463,14 @@ print(
 barents_anom.plot(
     cmap="RdBu_r",
     center=0,
-    cbar_kwargs={
-        "label": "SST anomaly (°C)"
-    },
+    cbar_kwargs={"label": "SST anomaly (°C)"},
 )
 
-plt.title(
-    "SST anomaly — Barents Sea, 1 January 2024"
-)
+plt.title("SST anomaly — Barents Sea, 1 January 2024")
 plt.xlabel("Longitude")
 plt.ylabel("Latitude")
 
-plt.savefig(
-    FIGURES_DIR / "barents_sst_anomaly_2024_01_01.png",
-    dpi=300,
-    bbox_inches="tight"
-)
+plt.savefig(FIGURES_DIR / "barents_sst_anomaly_2024_01_01.png", dpi=300, bbox_inches="tight")
 
 plt.show()
 
@@ -623,9 +482,7 @@ plt.show()
 #
 # climatology = daily SST - anomaly
 
-barents_clim = (
-    barents_sst - barents_anom
-)
+barents_clim = barents_sst - barents_anom
 
 print("\nImplied SST climatology:")
 print(
@@ -659,11 +516,7 @@ variables = {
 }
 
 for name, data in variables.items():
-    print(
-        f"{name:8s} | "
-        f"shape={data.shape} | "
-        f"missing={data.isnull().sum().item()}"
-    )
+    print(f"{name:8s} | shape={data.shape} | missing={data.isnull().sum().item()}")
 
 same_lat_grid = (
     barents_sst.lat.equals(barents_anom.lat)
@@ -677,10 +530,7 @@ same_lon_grid = (
     and barents_sst.lon.equals(barents_ice.lon)
 )
 
-same_shape = all(
-    data.shape == barents_sst.shape
-    for data in variables.values()
-)
+same_shape = all(data.shape == barents_sst.shape for data in variables.values())
 
 print("\nGrid alignment:")
 print("Same shape:", same_shape)
@@ -711,23 +561,9 @@ print(
     barents_ice.isnull().sum().item(),
 )
 
-sst_anom_same_mask = (
-    (
-        barents_sst.isnull()
-        == barents_anom.isnull()
-    )
-    .all()
-    .item()
-)
+sst_anom_same_mask = (barents_sst.isnull() == barents_anom.isnull()).all().item()
 
-sst_err_same_mask = (
-    (
-        barents_sst.isnull()
-        == barents_err.isnull()
-    )
-    .all()
-    .item()
-)
+sst_err_same_mask = (barents_sst.isnull() == barents_err.isnull()).all().item()
 
 print("\nMissing-mask alignment:")
 
@@ -748,9 +584,7 @@ print(
 
 fig = plt.figure(figsize=(10, 8))
 
-ax = plt.axes(
-    projection=ccrs.NorthPolarStereo()
-)
+ax = plt.axes(projection=ccrs.NorthPolarStereo())
 
 ax.set_extent(
     [
@@ -822,9 +656,7 @@ cbar = plt.colorbar(
     pad=0.05,
 )
 
-cbar.set_label(
-    "Sea surface temperature (°C)"
-)
+cbar.set_label("Sea surface temperature (°C)")
 
 plt.title(
     "Barents Sea SST — 1 January 2024",
@@ -832,10 +664,6 @@ plt.title(
     pad=15,
 )
 
-plt.savefig(
-    FIGURES_DIR / "barents_polar_sst_map_2024_01_01.png",
-    dpi=300,
-    bbox_inches="tight"
-)
+plt.savefig(FIGURES_DIR / "barents_polar_sst_map_2024_01_01.png", dpi=300, bbox_inches="tight")
 
 plt.show()

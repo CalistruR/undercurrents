@@ -65,9 +65,7 @@ def main():
                     grid_info = {
                         "n_lat": int(domain.sizes["lat"]),
                         "n_lon": int(domain.sizes["lon"]),
-                        "valid_cells_first_day": int(
-                            domain["sst"].isel(time=0).notnull().sum()
-                        ),
+                        "valid_cells_first_day": int(domain["sst"].isel(time=0).notnull().sum()),
                     }
 
                 parts.append(calculate_daily_mean_sst(domain).to_series())
@@ -86,9 +84,7 @@ def main():
     print("Duplicate dates:", df["date"].duplicated().sum())
     print("Missing SST values:", df["mean_sst"].isna().sum())
 
-    expected_dates = pd.date_range(
-        start=df["date"].min(), end=df["date"].max(), freq="D"
-    )
+    expected_dates = pd.date_range(start=df["date"].min(), end=df["date"].max(), freq="D")
     missing_dates = expected_dates.difference(df["date"])
     print("Missing dates:", len(missing_dates))
 
@@ -105,7 +101,8 @@ def main():
         "domain": {
             "lat": [LAT_MIN, LAT_MAX],
             "lon": [LON_MIN, LON_MAX],
-            "definition": "IHO Barents Sea, S-23 3rd edition (1953), rounded to the 0.25 degree grid",
+            "definition": "IHO Barents Sea, S-23 3rd edition (1953), "
+            "rounded to the 0.25 degree grid",
         },
         "grid": grid_info,
         "years": [args.start, args.end],

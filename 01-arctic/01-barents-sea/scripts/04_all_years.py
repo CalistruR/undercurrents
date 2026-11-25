@@ -43,9 +43,7 @@ from barents.domain import (
 
 def parse_args():
     parser = argparse.ArgumentParser(description="Download the OISST archive.")
-    parser.add_argument(
-        "--variables", nargs="+", choices=list(VARIABLES), default=list(VARIABLES)
-    )
+    parser.add_argument("--variables", nargs="+", choices=list(VARIABLES), default=list(VARIABLES))
     parser.add_argument("--start", type=int, default=START_YEAR)
     parser.add_argument("--end", type=int, default=END_YEAR)
     return parser.parse_args()
@@ -60,8 +58,7 @@ def download_month(ds, variable, year, month):
 
     if variable not in ds:
         raise KeyError(
-            f"'{variable}' not found in the remote file. "
-            f"Variables found: {list(ds.data_vars)}"
+            f"'{variable}' not found in the remote file. Variables found: {list(ds.data_vars)}"
         )
 
     days = calendar.monthrange(year, month)[1]
@@ -73,14 +70,12 @@ def download_month(ds, variable, year, month):
 
     if monthly.sizes["time"] != days:
         raise ValueError(
-            f"{variable} {year}-{month:02d}: got {monthly.sizes['time']} days, "
-            f"expected {days}"
+            f"{variable} {year}-{month:02d}: got {monthly.sizes['time']} days, expected {days}"
         )
 
     monthly.attrs.pop("_NCProperties", None)
     monthly.attrs["archive_box"] = (
-        f"lat {ARCHIVE_LAT_MIN}-{ARCHIVE_LAT_MAX}, "
-        f"lon {ARCHIVE_LON_MIN}-{ARCHIVE_LON_MAX}"
+        f"lat {ARCHIVE_LAT_MIN}-{ARCHIVE_LAT_MAX}, lon {ARCHIVE_LON_MIN}-{ARCHIVE_LON_MAX}"
     )
 
     # Write to a temporary name first, so an interrupted run never leaves a

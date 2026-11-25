@@ -42,9 +42,7 @@ VALUE_LIMITS = {
 
 def parse_args():
     parser = argparse.ArgumentParser(description="Verify the OISST archive.")
-    parser.add_argument(
-        "--variables", nargs="+", choices=list(VARIABLES), default=list(VARIABLES)
-    )
+    parser.add_argument("--variables", nargs="+", choices=list(VARIABLES), default=list(VARIABLES))
     parser.add_argument("--start", type=int, default=START_YEAR)
     parser.add_argument("--end", type=int, default=END_YEAR)
     return parser.parse_args()
@@ -95,9 +93,7 @@ def check_file(variable, year, month, reference):
             value_max = float(values.max(skipna=True))
             low, high = VALUE_LIMITS[variable]
             if vmin < low or value_max > high:
-                problems.append(
-                    f"values {vmin:.2f} to {value_max:.2f}, expected {low} to {high}"
-                )
+                problems.append(f"values {vmin:.2f} to {value_max:.2f}, expected {low} to {high}")
 
     return problems, lat, lon, value_max
 
@@ -116,9 +112,7 @@ def main():
         for year in range(args.start, args.end + 1):
             for month in range(1, 13):
                 n_files += 1
-                problems, lat, lon, value_max = check_file(
-                    variable, year, month, reference
-                )
+                problems, lat, lon, value_max = check_file(variable, year, month, reference)
 
                 if reference is None and lat is not None:
                     reference = {"lat": lat, "lon": lon}
