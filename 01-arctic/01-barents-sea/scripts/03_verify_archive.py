@@ -14,7 +14,7 @@ Nothing stops at the first problem: all problems are collected and listed at
 the end. The exit code is 1 if anything is wrong.
 
 Safe first check (after the one-year test download):
-    python scripts/05_verify_archive.py --variables sst --start 1982 --end 1982
+    python scripts/03_verify_archive.py --variables sst --start 1982 --end 1982
 """
 
 import argparse

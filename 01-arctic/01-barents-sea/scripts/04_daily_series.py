@@ -13,8 +13,8 @@ Output:
 If you pass a year range other than the full one, the output file names get
 the years added, so a test run never overwrites the full time series.
 
-    python scripts/06_daily_time_series.py                       (full run)
-    python scripts/06_daily_time_series.py --start 1982 --end 1982   (test)
+    python scripts/04_daily_series.py                       (full run)
+    python scripts/04_daily_series.py --start 1982 --end 1982   (test)
 """
 
 import argparse

@@ -11,9 +11,9 @@ Files that already exist are skipped, so the script can be stopped and
 started again at any time.
 
 Safe first run (one variable, one year):
-    python scripts/04_all_years.py --variables sst --start 1982 --end 1982
+    python scripts/02_download_archive.py --variables sst --start 1982 --end 1982
 Full run (all variables, all years):
-    python scripts/04_all_years.py
+    python scripts/02_download_archive.py
 """
 
 import argparse
