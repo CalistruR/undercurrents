@@ -2,21 +2,20 @@
 # 01 — Imports
 # ============================================================
 
-from pathlib import Path
-
 import matplotlib.pyplot as plt
 import pandas as pd
+
+from barents.archive import PROCESSED_DIR, PROJECT_ROOT
+from barents.trend import annual_mean, daily_anomaly
 
 # ============================================================
 # 02 — Load and inspect SST data
 # ============================================================
 
-PROJECT_ROOT = Path(__file__).resolve().parents[1]
-
 FIGURES_DIR = PROJECT_ROOT / "figures" / "milestone_02_historical_analysis"
 FIGURES_DIR.mkdir(parents=True, exist_ok=True)
 
-DATA_FILE = PROJECT_ROOT / "data" / "processed" / "barents_daily_mean_sst.csv"
+DATA_FILE = PROCESSED_DIR / "barents_daily_mean_sst.csv"
 
 df = pd.read_csv(DATA_FILE, parse_dates=["date"])
 
@@ -78,13 +77,7 @@ plt.show()
 # 05 — Daily climatology and SST anomalies
 # ============================================================
 
-df["month_day"] = df["date"].dt.strftime("%m-%d")
-
-daily_climatology = df.groupby("month_day")["mean_sst"].mean()
-
-df["climatology"] = df["month_day"].map(daily_climatology)
-
-df["sst_anomaly"] = df["mean_sst"] - df["climatology"]
+df["sst_anomaly"] = daily_anomaly(df.set_index("date")["mean_sst"]).to_numpy()
 
 
 # ============================================================
@@ -117,9 +110,7 @@ plt.show()
 # 07 — Annual mean SST anomalies
 # ============================================================
 
-df["year"] = df["date"].dt.year
-
-annual_anomaly = df.groupby("year")["sst_anomaly"].mean()
+annual_anomaly = annual_mean(df.set_index("date")["sst_anomaly"])
 
 print("\nAnnual mean SST anomalies:")
 print(annual_anomaly)

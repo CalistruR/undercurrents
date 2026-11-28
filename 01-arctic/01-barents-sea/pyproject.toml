@@ -19,6 +19,9 @@ dependencies = [
     "statsmodels",
 ]
 
+[project.optional-dependencies]
+dev = ["pytest", "ruff"]
+
 [tool.setuptools]
 packages = ["barents"]
 
